@@ -1,0 +1,22 @@
+{
+  "name": "crypto-ai-scanner",
+  "version": "7.0.0",
+  "private": true,
+  "description": "Multi-exchange spot and futures market scanner with order-book, candle, volume analysis, BTC correlation, screen-to-trade-plan, signal journal and signal locking",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/test.js test/v5.test.js test/v6.test.js test/v7.test.js",
+    "replay": "node scripts/replay-journal.js"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "ccxt": "^4.5.30",
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1",
+    "tesseract.js": "^6.0.1"
+  }
+}
