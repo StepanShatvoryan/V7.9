@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto AI Scanner V7.6</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="eyebrow">MULTI-EXCHANGE MARKET INTELLIGENCE · V7</div>
+    <h1>CRYPTO <span>AI</span> SCANNER</h1>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="plan">План</button>
+    <button class="tab-btn" data-tab="signals">Сигналы <b id="count" class="badge">0</b></button>
+    <button class="tab-btn" data-tab="journal">Журнал сигналов</button>
+    <button class="tab-btn" data-tab="btc">Изменение BTC</button>
+    <button class="tab-btn" data-tab="whales">Whale</button>
+    <button class="tab-btn" data-tab="logs">Лог</button>
+    <button class="tab-btn" data-tab="settings">Настройки</button>
+  </nav>
+  <div class="top-right">
+    <div class="status-mini"><small>Движок</small><b id="engine">Загрузка</b></div>
+    <div class="status-mini"><small>Скан</small><b id="last">—</b></div>
+    <label class="check"><input type="checkbox" id="sound"> Звук</label>
+    <button class="ghost" id="compactBtn" title="Узкая панель рядом с окном биржи">Компактно</button>
+  </div>
+</header>
+
+<main>
+<!-- ===================== ПЛАН ===================== -->
+<section class="tab active" id="tab-plan">
+  <div class="plan-grid">
+    <div class="col-left">
+      <div class="panel screen-panel">
+        <div class="panel-head">
+          <div><h2>Экран биржи</h2><p class="muted">Выбери окно с биржей. Кадры обрабатываются в памяти и не сохраняются.</p></div>
+          <span id="screenState" class="pill p-grey">НЕ ПОДКЛЮЧЁН</span>
+        </div>
+        <div class="controls">
+          <button id="screenStart">Начать просмотр экрана</button>
+          <button class="secondary" id="screenStop" disabled>Остановить</button>
+        </div>
+        <div class="video-wrap" id="videoWrap">
+          <video id="screenVideo" autoplay muted playsinline></video>
+          <div id="roiLayer"></div>
+          <div class="video-ph" id="videoPh">Здесь появится трансляция</div>
+        </div>
+        <div class="controls roi-controls">
+          <button class="secondary small" id="roiBook">▭ Область стакана</button>
+          <button class="secondary small" id="roiHead">▭ Заголовок (пара/биржа)</button>
+          <button class="secondary small" id="roiReset">Сбросить</button>
+        </div>
+        <p class="hint" id="roiHint">Растяни рамку по колонкам стакана (цена и объём). Заголовок необязателен: без него ищем пару на всём экране.</p>
+        <div class="screen-meta" id="screenMeta">Нажми «Начать просмотр экрана» и выбери окно или монитор.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Что анализировать</h2>
+        <p class="muted">Оставь «Авто», если пара видна на экране. Ручной выбор перебивает распознавание.</p>
+        <div class="form-grid">
+          <label>Биржа <select id="hintExchange"><option value="">Авто</option></select></label>
+          <label>Рынок <select id="hintMarket"><option value="">Авто</option><option value="spot">SPOT</option><option value="swap">FUTURES</option></select></label>
+          <label class="span2">Пара <input id="hintSymbol" placeholder="Авто или, например, BTC/USDT"></label>
+        </div>
+        <div class="controls">
+          <button id="manualRun">Анализ без экрана</button>
+          <label class="check"><input type="checkbox" id="manualAuto"> обновлять каждые 10 с</label>
+        </div>
+      </div>
+
+      <div class="panel hide-compact">
+        <h2>Риск</h2>
+        <p class="muted">Нужен для расчёта размера позиции. Хранится только в этом браузере.</p>
+        <div class="form-grid three">
+          <label>Депозит, USDT <input id="deposit" type="number" min="0" step="10" placeholder="1000"></label>
+          <label>Риск на сделку, % <input id="riskPct" type="number" min="0.1" max="10" step="0.1" value="1"></label>
+          <label>Макс. плечо <input id="maxLev" type="number" min="1" max="125" step="1" value="5"></label>
+          <label>Комиссия за сторону, % <input id="feePct" type="number" min="0" max="1" step="0.01" placeholder="авто: spot 0.1 / fut 0.06"></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="panel" id="seeCard"><h2>Что я вижу</h2><div class="empty">Запусти просмотр экрана или нажми «Анализ без экрана».</div></div>
+      <div class="panel" id="planCard"><h2>Торговый план</h2><div class="empty">План появится после распознавания пары.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== СИГНАЛЫ ===================== -->
+<section class="tab" id="tab-signals">
+  <div class="toolbar">
+    <div><h2>Рыночные возможности</h2><p class="muted">Сканер проверяет топ ликвидных пар и считает те же условия, что и «План». Оценка — совпадение факторов, не вероятность прибыли.</p></div>
+    <button id="scan">Сканировать сейчас</button>
+  </div>
+  <div class="filters">
+    <label>Рынок <select id="market"><option value="all">Все</option><option value="spot">SPOT</option><option value="swap">FUTURES</option></select></label>
+    <label>Направление <select id="direction"><option value="all">Все</option><option>LONG</option><option>SHORT</option></select></label>
+    <label>Биржа <select id="exchange"><option value="all">Все биржи</option></select></label>
+    <label>Мин. оценка <input id="score" type="number" min="40" max="95" value="62"></label>
+    <label>Только <select id="onlyEnter"><option value="all">все кандидаты</option><option value="ENTER">условия для входа выполнены</option></select></label>
+    <label>Сортировка <select id="sortBy"><option value="score">по оценке</option><option value="new">по новизне</option></select></label>
+  </div>
+  <details class="panel diag-panel" id="diagPanel" open><summary><b>Почему нет входов</b> <span id="diagSummary" class="muted">— появится после первого сканирования</span></summary><div id="diag"></div></details>
+  <section id="signals" class="signals"><div class="empty">Ожидание первых результатов сканирования…</div></section>
+</section>
+
+<!-- ===================== ЖУРНАЛ СИГНАЛОВ ===================== -->
+<section class="tab" id="tab-journal">
+  <div class="toolbar">
+    <div><h2>Журнал сигналов и точность</h2><p class="muted" id="jInfo">Каждый сигнал записывается, а через время проверяется по 5m-свечам: что цена достигла раньше — TP1 или стоп.</p></div>
+    <div class="controls" style="margin:0">
+      <button class="secondary" id="jCheck">Проверить исходы сейчас</button>
+      <button class="secondary" id="jReplay">Проверить по правилам V7</button>
+      <label title="Сколько своих USDT ты вкладываешь в одну сделку (маржа). Плюс и минус считаются от этой суммы.">Сумма сделки, USDT <input id="jAmount" type="number" min="1" step="10" value="100" style="width:80px"></label>
+      <label title="Самое большое плечо, которое бот может выбрать для фьючерсов.">Макс. плечо, × <input id="jMaxLev" type="number" min="1" max="125" step="1" value="10" style="width:56px"></label>
+      <label title="Сколько % суммы сделки бот может потерять на стопе в самой сильной сделке. В слабых сделках он берёт меньше, без перевеса — плечо ×1.">Макс. риск, % <input id="jMaxRisk" type="number" min="0.5" max="20" step="0.5" value="5" style="width:56px"></label>
+      <label title="Пока в журнале меньше этого числа завершённых сделок (цель или стоп), бот не ставит плечо выше ×1. 0 — без ограничения.">Плечо выше ×1 после, сделок <input id="jMinTrades" type="number" min="0" max="1000" step="1" value="20" style="width:56px"></label>
+      <label class="check" title="Сопровождение стопа: безубыток с комиссией (по умолчанию на TP1), дальше стоп держится на N ATR за ценой.">
+        <input type="checkbox" id="jManage" checked> Вести стоп за ценой</label>
+      <label class="check" title="До TP1 стоп стоит на месте. На TP1 закрывается часть позиции и стоп переносится в безубыток с комиссией. Если выключить — безубыток при +N стопа (поле ниже).">
+        <input type="checkbox" id="jBeTp1" checked> Безубыток только на TP1</label>
+      <label class="check" title="До безубытка стоп идёт за лучшей ценой на расстоянии начального стопа, только в сторону прибыли.">
+        <input type="checkbox" id="jEarlyTrail"> Стоп за ценой до безубытка</label>
+      <label title="Работает, если «Безубыток только на TP1» выключен: когда цена пройдёт столько стопов в плюс, стоп переносится в безубыток с учётом комиссий входа и выхода.">Безубыток при +, стопа <input id="jBeAt" type="number" min="0.2" max="3" step="0.1" value="0.6" style="width:56px"></label>
+      <label title="После безубытка стоп держится на столько ATR(5m) позади лучшей цены.">Стоп за ценой, ATR <input id="jTrailAtr" type="number" min="0.3" max="5" step="0.1" value="1" style="width:56px"></label>
+      <label title="Стоп переставляется, только когда может сдвинуться хотя бы на столько ATR — не на каждый тик.">Шаг стопа, ATR <input id="jStepAtr" type="number" min="0" max="2" step="0.05" value="0.25" style="width:56px"></label>
+      <label title="Сколько % позиции закрыть на TP1; остаток идёт за ценой до TP3.">На TP1 закрыть, % <input id="jTp1Pct" type="number" min="0" max="100" step="10" value="50" style="width:56px"></label>
+      <a class="btn-link secondary" id="jCsvExcel" href="/api/journal.csv?excel=1">CSV для Excel</a>
+      <a class="btn-link secondary" id="jCsv" href="/api/journal.csv">CSV для анализа</a>
+    </div>
+  </div>
+  <div class="filters">
+    <label>Период <select id="jPeriod"><option value="24h">24 часа</option><option value="7d" selected>7 дней</option><option value="30d">30 дней</option><option value="all">всё время</option></select></label>
+    <label>Биржа <select id="jExchange"><option value="all">Все биржи</option></select></label>
+    <label>Рынок <select id="jMarket"><option value="all">Все</option><option value="spot">SPOT</option><option value="swap">FUTURES</option></select></label>
+    <label>Направление <select id="jDirection"><option value="all">Все</option><option>LONG</option><option>SHORT</option></select></label>
+    <label>Тип <select id="jVerdict"><option value="all">все сигналы</option><option value="ENTER" selected>только «вход»</option><option value="WAIT">только кандидаты</option></select></label>
+    <label>Источник <select id="jSource"><option value="all">все</option><option value="scanner">сканер</option><option value="plan">«План» вручную</option><option value="screen">экран</option></select></label>
+    <label>Статус <select id="jStatus"><option value="all">все</option><option value="active">ещё идут</option><option value="final">завершённые</option><option value="win">цель</option><option value="loss">стоп</option><option value="expired">время вышло</option></select></label>
+  </div>
+  <div id="jReplayOut" class="panel" style="display:none"><h3 style="margin-top:0">Что сделал бы V7 с этими сигналами</h3><pre id="jReplayText" style="white-space:pre-wrap;margin:0"></pre></div>
+  <div id="jSummary" class="j-summary"><div class="empty">Загрузка журнала…</div></div>
+  <div class="panel"><h3 style="margin-top:0">Точность по группам</h3><div id="jBreakdown" class="j-breakdown"></div></div>
+  <div class="panel"><h3 style="margin-top:0">Сигналы</h3><div id="jTable" class="btc-table-wrap"></div></div>
+  <div class="panel hint-panel">
+    <h3 style="margin-top:0">Как считается</h3>
+    <ul class="plain">
+      <li><b>Вход</b> по рынку засчитывается сразу по цене сигнала. Лимитный вход ждём до <span class="j-fill">2</span> ч: если цена его не коснулась — «не исполнен», если ушла к цели дальше, чем расстояние до стопа, без исполнения — «ушла без входа».</li>
+      <li><b>Цель / стоп</b> — что цена достигла раньше после входа, по закрытым 5m-свечам, начиная со свечи после сигнала. Если в одной свече задеты и стоп, и цель, считаем стоп (порядок внутри свечи не известен).</li>
+      <li><b>Время вышло</b> — за <span class="j-horizon">12</span> ч ни цель, ни стоп не достигнуты; результат считается по цене закрытия на этот момент.</li>
+      <li><b>Точность</b> = цели ÷ (цели + стопы). <b>Плюс и минус</b> — в USDT и % от «Суммы сделки» (по умолчанию 100 USDT). На фьючерсах позиция = сумма × плечо; плечо выбирает бот по вероятности сигнала и журналу (ликвидация минимум вдвое дальше стопа, не выше «Макс. плечо», потеря на стопе не больше «Макс. риск»). Комиссии вычтены. «Цена ±%» — сколько прошла цена. <b>По плану</b> — если делить позицию между TP1/TP2/TP3 и после TP1 переносить стоп в безубыток.</li>
+      <li>Повтор того же сигнала, пока прошлый не завершён, — не новая запись: растёт счётчик «виден N раз». С V7 это считается по монете: BTC на разных биржах и рынках — один сигнал.</li>
+      <li>Журнал хранится в файле <code>data/signal-journal.json</code> в папке программы и переживает перезапуск. CSV — для Excel или будущего автообучения.</li>
+    </ul>
+    <div class="controls"><button class="ghost small" id="jClear">Очистить журнал</button></div>
+  </div>
+</section>
+
+<!-- ===================== ИЗМЕНЕНИЕ BTC ===================== -->
+<section class="tab" id="tab-btc">
+  <div class="toolbar">
+    <div><h2>Изменение биткоина → какие монеты пойдут за ним</h2><p class="muted">По закрытым свечам считаем, насколько синхронно монета ходит с BTC (корреляция) и во сколько раз сильнее (бета), отдельно на росте и на падении BTC. Это статистика прошлого, а не прогноз.</p></div>
+    <button id="btcRefresh">Пересчитать</button>
+  </div>
+  <div class="filters">
+    <label>Монеты с биржи <select id="btcExchange"></select></label>
+    <label>Рынок монет <select id="btcMarket"><option value="swap">FUTURES</option><option value="spot">SPOT</option><option value="both">SPOT + FUTURES</option></select></label>
+    <label>BTC с биржи <select id="btcSrcExchange"><option value="">та же</option></select></label>
+    <label>Рынок BTC <select id="btcSrcMarket"><option value="">тот же</option><option value="swap">FUTURES</option><option value="spot">SPOT</option></select></label>
+    <label>Свечи · период <select id="btcTf"><option value="1m">1m · 5 часов</option><option value="5m">5m · 1 день</option><option value="15m">15m · 2 дня</option><option value="1h" selected>1h · 7 дней</option><option value="4h">4h · 30 дней</option><option value="1d">1d · 90 дней</option></select></label>
+    <label>Монет (топ по объёму) <select id="btcTop"><option>20</option><option selected>40</option><option>60</option><option>100</option></select></label>
+    <label>Мин. корреляция <input id="btcMinCorr" type="number" min="-1" max="1" step="0.1" value="0"></label>
+    <label>Сортировка <select id="btcSort"><option value="corr">по корреляции</option><option value="expected">по ожидаемому движению</option><option value="beta">по бете</option><option value="gap">по отставанию от BTC</option><option value="hit">по совпадению направления</option><option value="lag">по задержке (быстрые сверху)</option><option value="lagdesc">по задержке (поздние сверху)</option><option value="follow">по % следования</option><option value="lagcorr">по точности с учётом задержки</option></select></label>
+  </div>
+  <div class="panel btc-move">
+    <label>Если BTC изменится на, % <input id="btcMove" type="number" step="0.5" value="2"></label>
+    <div class="btc-quick" id="btcQuick">
+      <button class="secondary small" data-move="-5">−5%</button><button class="secondary small" data-move="-3">−3%</button><button class="secondary small" data-move="-1">−1%</button>
+      <button class="secondary small" data-move="1">+1%</button><button class="secondary small" data-move="3">+3%</button><button class="secondary small" data-move="5">+5%</button>
+    </div>
+    <p class="hint">Ожидаемое движение = бета × движение BTC (бета на росте — для плюса, на падении — для минуса). «±» — типичный разброс монеты вокруг этой оценки за одну свечу выбранного таймфрейма.</p>
+  </div>
+  <div id="btcSummary" class="btc-summary"></div>
+  <div class="panel"><div id="btcTable" class="btc-table-wrap"><div class="empty">Открой вкладку или нажми «Пересчитать» — загрузим свечи топ-монет и BTC.</div></div></div>
+  <div class="panel hint-panel">
+    <h3 style="margin-top:0">Как читать</h3>
+    <ul class="plain">
+      <li><b>Корреляция</b> 0.8–1 — монета почти всегда идёт за BTC; 0.5–0.8 — обычно; ниже 0.5 — часто живёт своей жизнью; отрицательная — ходит против BTC.</li>
+      <li><b>Бета</b> 2 — при движении BTC на 1% монета в среднем двигается на 2% в ту же сторону; 0.5 — на 0.5%. Бета ↑/↓ — отдельно на росте и падении BTC: многие альты падают сильнее, чем растут.</li>
+      <li><b>Совпадение</b> — доля заметных свечей BTC, на которых монета пошла в ту же сторону.</li>
+      <li><b>Задержка</b> — через сколько в среднем монета повторяет движение BTC. Считается по сдвигам свечей: какая часть движения проходит в ту же свечу, а какая догоняется в следующие. Поэтому на 1m видно и 20 с, но точность — не лучше доли свечи; задержки в секунды между биржами так не измерить.</li>
+      <li><b>Следует на</b> — при движении BTC на 1% монета в итоге (вместе с догоном) проходит столько %. <b>В ту же свечу</b> — какая часть этого проходит сразу.</li>
+      <li><b>Точность</b> — лучшая корреляция с учётом задержки. Монета с задержкой 1–2 свечи и высокой точностью — та, что «позже, но надёжно» идёт за BTC.</li>
+      <li><b>BTC с другой биржи</b> — свечи сопоставляются по времени открытия (UTC). Тогда BTC этой биржи тоже попадает в таблицу: видно, на сколько он отстаёт. Часы бирж и задержки сети дают погрешность до нескольких секунд, это меньше одной свечи 1m.</li>
+      <li><b>Отставание</b> — насколько монета за последние свечи прошла меньше (−) или больше (+), чем «положено» по бете. Минус при росте BTC — монета ещё не догнала; это не гарантия, что догонит.</li>
+      <li><b>Запаздывание</b> ⏱ — монета заметно реагирует на BTC со следующей свечой.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== WHALE ===================== -->
+<section class="tab" id="tab-whales">
+  <div class="panel">
+    <div class="panel-head"><div><h2>WHALE DETECTOR · ORDER FLOW</h2><p class="muted" id="whaleInfo">История крупных уровней, исполнения, перемещения и исчезновения заявок.</p></div></div>
+    <div class="legend"><span class="pill p-blue">TYPE A · Удерживается</span><span class="pill p-green">TYPE B · Исполнение</span><span class="pill p-amber">TYPE C · Исчезновение / перенос</span><span class="pill p-grey">★ пара в фокусе (с экрана) опрашивается чаще</span></div>
+    <div class="filters inner">
+      <label>Биржа <select id="wExchange"><option value="all">Все</option></select></label>
+      <label>Тип <select id="wType"><option value="all">Все</option><option value="A">A · удерживается</option><option value="B">B · исполнение</option><option value="C">C · исчезла/перенесена</option></select></label>
+      <label>Мин. сумма, USDT <input id="wMin" type="number" min="0" step="1000" value="0"></label>
+      <label class="check"><input type="checkbox" id="wFocus"> только пара в фокусе</label>
+    </div>
+    <div id="whales" class="whale-events"><div class="empty">Детектор собирает первые снимки стакана. Для сравнения нужны последовательные обновления.</div></div>
+  </div>
+</section>
+
+<!-- ===================== ЖУРНАЛ ===================== -->
+<section class="tab" id="tab-logs">
+  <div class="panel"><h2>Лог системы</h2><div id="logs" class="logs"></div></div>
+</section>
+
+<!-- ===================== НАСТРОЙКИ ===================== -->
+<section class="tab" id="tab-settings">
+  <div class="panel">
+    <h2>Настройки сканера</h2>
+    <p class="muted">Применяются сразу. Интервал сканирования — не меньше 30 с. Скан должен успевать за интервал: время скана пишется в «Лог».</p>
+    <div class="form-grid three">
+      <label>Интервал сканирования, с <input id="cfgInterval" type="number" min="30" max="900"></label>
+      <label>Пар на биржу и рынок <input id="cfgTop" type="number" min="1" max="25"></label>
+      <label>Мин. оценка сигнала <input id="cfgScore" type="number" min="40" max="95"></label>
+      <label>Whale: пар на биржу/рынок <input id="cfgWhalePairs" type="number" min="1" max="5"></label>
+      <label>Whale: порог заявки, USDT <input id="cfgWhaleMin" type="number" min="1000" step="1000"></label>
+      <label class="check"><input type="checkbox" id="cfgRunning"> Автосканирование включено</label>
+      <label>Мин. бирж для входа <input id="cfgMinEx" type="number" min="1" max="4"></label>
+      <label>Стена держится, с <input id="cfgWallSec" type="number" min="5" max="300"></label>
+      <label title="Сколько секунд условия входа должны продержаться, прежде чем сигнал закрепится. Сканер проверяет их на каждом скане, поэтому на деле это не меньше одного интервала.">Условия держатся, с <input id="cfgConfirmSec" type="number" min="5" max="300"></label>
+      <label class="check"><input type="checkbox" id="cfgReqWall"> Вход только после подтверждения стены</label>
+      <label class="check"><input type="checkbox" id="cfgReqVol"> Объём свечи ≥ 1.5× среднего обязателен</label>
+    </div>
+    <div class="controls"><button id="cfgSave">Сохранить</button><span id="cfgMsg" class="muted"></span></div>
+    <p class="hint">Строгость входа: «Мин. бирж» 2 и обязательная стена — меньше сигналов, но в журнале 27.12 именно сигналы с одной биржи уходили в стоп. Если входов нет совсем, сначала увеличь «Пар на биржу и рынок» до 10–15. Меньше пар в Whale Detector — чаще снимки стакана каждой пары. Telegram-уведомления включаются в файле .env (см. README).</p>
+  </div>
+</section>
+
+<section class="panel safety"><b>Режим безопасности</b>
+  <p>Только аналитика и подсказки. Автоматической торговли, выставления ордеров и доступа к средствам нет. Не добавляйте API-ключи с правом торговли или вывода. Большие заявки могут быть отменены или имитировать спрос/предложение. План — оценка по эвристике, а не прогноз и не торговая рекомендация.</p>
+</section>
+</main>
+<footer>Crypto AI Scanner V7.6 · Локальное приложение · Публичные рыночные данные</footer>
+<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script>
+</body></html>
